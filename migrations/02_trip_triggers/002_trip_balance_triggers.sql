@@ -13,12 +13,7 @@ BEGIN
     ELSE
         v_delta := COALESCE(NEW.total_cost, 0) - COALESCE(OLD.total_cost, 0);
     END IF;
-    
-    -- إذا لم يكن هناك تغيير أو لا يوجد عميل لا نفعل شيء
-    IF v_delta = 0 OR NEW.customer_id IS NULL THEN 
-        RETURN NEW; 
-    END IF;
-    
+
     -- تسجيل الحركة في الأرصدة
     PERFORM log_balance_transaction(
         'customer', 
@@ -32,7 +27,7 @@ BEGIN
         NEW.trip_id, -- p_reference_id
         'Trip total posted for trip ' || NEW.trip_id -- p_description
     );
-    
+
     RETURN NEW;
 END;
 \$\$ LANGUAGE plpgsql;
@@ -54,12 +49,7 @@ BEGIN
     ELSE
         v_delta := COALESCE(NEW.driver_fare, 0) - COALESCE(OLD.driver_fare, 0);
     END IF;
-    
-    -- إذا لم يكن هناك تغيير أو لا يوجد سائق لا نفعل شيء
-    IF v_delta = 0 OR NEW.driver_id IS NULL THEN 
-        RETURN NEW; 
-    END IF;
-    
+
     -- تسجيل الحركة في الأرصدة
     PERFORM log_balance_transaction(
         'driver', 
@@ -73,7 +63,7 @@ BEGIN
         NEW.trip_id, -- p_reference_id
         'Driver fare for trip ' || NEW.trip_id -- p_description
     );
-    
+
     RETURN NEW;
 END;
 \$\$ LANGUAGE plpgsql;
@@ -95,12 +85,7 @@ BEGIN
     ELSE
         v_delta := COALESCE(NEW.contractor_cost, 0) - COALESCE(OLD.contractor_cost, 0);
     END IF;
-    
-    -- إذا لم يكن هناك تغيير أو لا يوجد مقاول لا نفعل شيء
-    IF v_delta = 0 OR NEW.contractor_id IS NULL THEN 
-        RETURN NEW; 
-    END IF;
-    
+
     -- تسجيل الحركة في الأرصدة
     PERFORM log_balance_transaction(
         'contractor', 
@@ -114,7 +99,7 @@ BEGIN
         NEW.trip_id, -- p_reference_id
         'Contractor cost for trip ' || NEW.trip_id -- p_description
     );
-    
+
     RETURN NEW;
 END;
 \$\$ LANGUAGE plpgsql;
@@ -136,12 +121,7 @@ BEGIN
     ELSE
         v_delta := COALESCE(NEW.net_trip, 0) - COALESCE(OLD.net_trip, 0);
     END IF;
-    
-    -- إذا لم يكن هناك تغيير أو لا توجد مركبة أو مركبة مؤقتة لا نفعل شيء
-    IF v_delta = 0 OR NEW.vehicle_number IS NULL OR COALESCE(NEW.is_temporary_vehicle, false) THEN 
-        RETURN NEW; 
-    END IF;
-    
+
     -- تسجيل الحركة في الأرصدة
     PERFORM log_balance_transaction(
         'vehicle', 
@@ -155,7 +135,7 @@ BEGIN
         NEW.trip_id, -- p_reference_id
         'Net trip for vehicle ' || NEW.vehicle_number -- p_description
     );
-    
+
     RETURN NEW;
 END;
 \$\$ LANGUAGE plpgsql;

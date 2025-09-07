@@ -3,7 +3,7 @@
 -- ============================================
 
 -- 1. محفز تطبيق المدفوعات على الأرصدة
-CREATE OR REPLACE FUNCTION trg_apply_payments_to_balances() RETURNS TRIGGER AS run_migration.py
+CREATE OR REPLACE FUNCTION trg_apply_payments_to_balances() RETURNS TRIGGER AS $$
 DECLARE
     v_delta NUMERIC(14,2);
     v_sign INTEGER := -1; -- المدفوعات تقلل الأرصدة
@@ -18,6 +18,18 @@ BEGIN
         END IF;
     ELSIF TG_OP = 'DELETE' THEN
         v_delta := COALESCE(OLD.payment_amount, 0) * -v_sign; -- عكس التخفيض
+        PERFORM log_balance_transaction(
+            'customer', 
+            OLD.customer_id::TEXT,
+            'payment_deletion',
+            v_delta,
+            OLD.customer_id, -- p_customer_id
+            NULL, -- p_driver_id
+            NULL, -- p_contractor_id
+            NULL, -- p_vehicle_number
+            OLD.payment_id, -- p_reference_id
+            'Payment deletion affecting customer balance' -- p_description
+        );
     END IF;
 
     -- العميل
@@ -70,7 +82,7 @@ BEGIN
 
     RETURN COALESCE(NEW, OLD);
 END;
-run_migration.py LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_apply_payments_to_balances 
     AFTER INSERT OR DELETE OR UPDATE 

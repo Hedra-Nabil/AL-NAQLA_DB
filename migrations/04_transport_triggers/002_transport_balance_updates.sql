@@ -2,8 +2,12 @@
 -- محفزات تحديث الأرصدة لتكاليف النقل
 -- ============================================
 
+-- حذف التريجر إذا كان موجودًا
+DROP TRIGGER IF EXISTS trg_handle_scale_cost ON transport_costs;
+DROP FUNCTION IF EXISTS trg_handle_scale_cost();
+
 -- 1. محفز التعامل مع تكلفة الميزان
-CREATE OR REPLACE FUNCTION trg_handle_scale_cost() RETURNS TRIGGER AS run_migration.py
+CREATE OR REPLACE FUNCTION trg_handle_scale_cost() RETURNS TRIGGER AS $$
 DECLARE
     v_trip_id INTEGER;
     v_customer_id INTEGER;
@@ -52,9 +56,29 @@ BEGIN
         WHERE trip_id = v_trip_id;
     END IF;
     
+    -- تطبيق التغيير على رصيد المقاول
+    IF v_customer_id IS NOT NULL AND v_delta <> 0 THEN
+        -- تسجيل الحركة في الأرصدة للمقاول
+        PERFORM log_balance_transaction(
+            'contractor', 
+            (SELECT contractor_id FROM trips WHERE trip_id = v_trip_id)::TEXT,
+            'scale_contractor',
+            -v_delta, -- القيمة سالبة لأن المقاول يستلم المبلغ
+            NULL, -- p_customer_id
+            NULL, -- p_driver_id
+            (SELECT contractor_id FROM trips WHERE trip_id = v_trip_id), -- p_contractor_id
+            NULL, -- p_vehicle_number
+            v_trip_id, -- p_reference_id
+            'Scale cost transferred to contractor for trip ' || v_trip_id -- p_description
+        );
+    END IF;
+
+    -- تحديث الأرصدة النهائية بعد إعادة الحساب
+    PERFORM recalculate_final_balances(v_trip_id);
+    
     RETURN NEW;
 END;
-run_migration.py LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_handle_scale_cost 
     AFTER INSERT OR UPDATE OF scale_cost, scale_bool 

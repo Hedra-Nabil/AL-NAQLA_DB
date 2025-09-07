@@ -2,8 +2,12 @@
 -- محفزات معالجة تكاليف النقل
 -- ============================================
 
+-- حذف التريجر إذا كان موجودًا
+DROP TRIGGER IF EXISTS trg_handle_scale_cost ON transport_costs;
+DROP FUNCTION IF EXISTS trg_handle_scale_cost();
+
 -- محفز معالجة تكلفة الشريحة
-CREATE OR REPLACE FUNCTION trg_handle_scale_cost() RETURNS TRIGGER AS \$\$
+CREATE OR REPLACE FUNCTION trg_handle_scale_cost() RETURNS TRIGGER AS $$
 DECLARE
     v_trip_id INTEGER;
     v_customer_id INTEGER;
@@ -47,7 +51,7 @@ BEGIN
     
     RETURN NEW;
 END;
-\$\$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_handle_scale_cost 
     AFTER INSERT OR UPDATE OF scale_cost, scale_bool 

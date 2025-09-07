@@ -4,7 +4,7 @@
 
 -- 1. دالة تنظيف البيانات القديمة
 CREATE OR REPLACE FUNCTION cleanup_old_data(p_days_old INTEGER DEFAULT 365) 
-RETURNS TABLE(table_name TEXT, deleted_count INTEGER) AS run_migration.py
+RETURNS TABLE(table_name TEXT, deleted_count INTEGER) AS $$
 DECLARE
     v_cutoff_date DATE;
     v_count INTEGER;
@@ -30,10 +30,10 @@ BEGIN
     RETURN QUERY SELECT 'company_ledger'::TEXT, v_count;
     
 END;
-run_migration.py LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 -- 2. دالة إعادة بناء الفهارس
-CREATE OR REPLACE FUNCTION rebuild_indexes() RETURNS TEXT AS run_migration.py
+CREATE OR REPLACE FUNCTION rebuild_indexes() RETURNS TEXT AS $$
 DECLARE
     r RECORD;
     v_result TEXT := '';
@@ -51,10 +51,10 @@ BEGIN
     
     RETURN v_result;
 END;
-run_migration.py LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 -- 3. دالة تحديث الإحصائيات
-CREATE OR REPLACE FUNCTION update_statistics() RETURNS TEXT AS run_migration.py
+CREATE OR REPLACE FUNCTION update_statistics() RETURNS TEXT AS $$
 DECLARE
     r RECORD;
     v_result TEXT := '';
@@ -72,4 +72,4 @@ BEGIN
     
     RETURN v_result;
 END;
-run_migration.py LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;

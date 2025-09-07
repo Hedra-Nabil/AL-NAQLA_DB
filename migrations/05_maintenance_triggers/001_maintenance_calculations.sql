@@ -3,7 +3,7 @@
 -- ============================================
 
 -- محفز تحديث رصيد المركبة عند الصيانة
-CREATE OR REPLACE FUNCTION trg_sync_vehicle_balance_on_maintenance() RETURNS TRIGGER AS \$\$
+CREATE OR REPLACE FUNCTION trg_sync_vehicle_balance_on_maintenance() RETURNS TRIGGER AS $$
 DECLARE
     v_delta NUMERIC(14,2);
 BEGIN
@@ -29,7 +29,7 @@ BEGIN
     
     RETURN NEW;
 END;
-\$\$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_sync_vehicle_balance_on_maintenance 
     AFTER INSERT OR UPDATE OF total_cost 

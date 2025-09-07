@@ -1,9 +1,5 @@
 import psycopg2
-import os
-import sys
 from pathlib import Path
-from datetime import datetime
-import time
 
 class MigrationManager:
     def __init__(self, db_url):
@@ -32,7 +28,8 @@ class MigrationManager:
         try:
             with open(file_path, 'r', encoding='utf-8-sig') as f:
                 sql = f.read()
-            
+            # Normalize escaped dollar-quoting from \$\$ to $$ (files may have been escaped)
+            sql = sql.replace('\\$\\$', '$$')
             print(f'Executing: {file_path}')
             self.cur.execute(sql)
             self.conn.commit()
@@ -77,7 +74,11 @@ class MigrationManager:
             'migrations/04_transport_triggers',
             'migrations/05_maintenance_triggers',
             'migrations/06_utility_functions',
-            'migrations/07_final_setup'
+            'migrations/07_final_setup',
+            'migrations/08_fix_balance_history_constraint',
+            'migrations/09_fix_balance_addition',
+            'migrations/10_update_transport_costs',
+            'migrations/11_triggers_and_functions'  # Added new migration directory
         ]
         
         print('Starting all migrations...')

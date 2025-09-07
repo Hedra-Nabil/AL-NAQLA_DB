@@ -58,7 +58,7 @@ GROUP BY v.vehicle_number, v.vehicle_type, v.vehicle_balance;
 CREATE OR REPLACE VIEW v_all_balances AS
 SELECT 
     'customer' as entity_type,
-    customer_id as entity_id,
+    customer_id::TEXT as entity_id,
     customer_name as entity_name,
     current_balance as balance,
     'customers' as table_name
@@ -66,7 +66,7 @@ FROM customers
 UNION ALL
 SELECT 
     'driver' as entity_type,
-    driver_id as entity_id,
+    driver_id::TEXT as entity_id,
     driver_name as entity_name,
     current_balance as balance,
     'drivers' as table_name
@@ -74,7 +74,7 @@ FROM drivers
 UNION ALL
 SELECT 
     'contractor' as entity_type,
-    contractor_id as entity_id,
+    contractor_id::TEXT as entity_id,
     contractor_name as entity_name,
     current_balance as balance,
     'contractors' as table_name
