@@ -105,10 +105,16 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_trips_before_insert
-BEFORE INSERT ON trips
-FOR EACH ROW
-EXECUTE FUNCTION trips_before_insert();
+-- Ensure old version of trigger is removed (idempotent reruns)
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_trigger WHERE tgname='trg_trips_before_insert' AND tgrelid='public.trips'::regclass
+    ) THEN
+        EXECUTE 'DROP TRIGGER trg_trips_before_insert ON public.trips';
+    END IF;
+    EXECUTE 'CREATE TRIGGER trg_trips_before_insert BEFORE INSERT ON public.trips FOR EACH ROW EXECUTE FUNCTION trips_before_insert()';
+END $$;
 
 -- Function: trips_after_insert
 -- Responsibilities:
@@ -218,9 +224,14 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_trips_after_insert
-AFTER INSERT ON trips
-FOR EACH ROW
-EXECUTE FUNCTION trips_after_insert();
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_trigger WHERE tgname='trg_trips_after_insert' AND tgrelid='public.trips'::regclass
+    ) THEN
+        EXECUTE 'DROP TRIGGER trg_trips_after_insert ON public.trips';
+    END IF;
+    EXECUTE 'CREATE TRIGGER trg_trips_after_insert AFTER INSERT ON public.trips FOR EACH ROW EXECUTE FUNCTION trips_after_insert()';
+END $$;
 
 -- TODO (separate migration file): AFTER UPDATE trigger on trips to sync driver_fare & advance_payment back to transport_costs if changed.

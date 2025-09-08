@@ -22,8 +22,15 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_trips_after_update_sync ON trips;
-CREATE TRIGGER trg_trips_after_update_sync
-AFTER UPDATE ON trips
-FOR EACH ROW
-EXECUTE FUNCTION trips_after_update_sync();
+-- Idempotent trigger creation for after update sync
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname='trg_trips_after_update_sync'
+          AND tgrelid='public.trips'::regclass
+    ) THEN
+        EXECUTE 'DROP TRIGGER trg_trips_after_update_sync ON public.trips';
+    END IF;
+    EXECUTE 'CREATE TRIGGER trg_trips_after_update_sync AFTER UPDATE ON public.trips FOR EACH ROW EXECUTE FUNCTION trips_after_update_sync()';
+END $$;

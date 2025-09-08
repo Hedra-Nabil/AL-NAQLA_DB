@@ -65,57 +65,63 @@ class MigrationManager:
         print(f'Result: {success_count}/{len(sql_files)} files succeeded')
         return success_count == len(sql_files)
     
-    def run_all_migrations(self):
-        migration_dirs = [
-            'migrations/00_cleanup',
-            'migrations/01_core_functions',
-            'migrations/02_trip_triggers',
-            'migrations/03_payment_triggers',
-            'migrations/04_transport_triggers',
-            'migrations/05_maintenance_triggers',
-            'migrations/06_utility_functions',
-            'migrations/07_final_setup',
-            'migrations/08_fix_balance_history_constraint',
-            'migrations/09_fix_balance_addition',
-            'migrations/10_update_transport_costs',
-            'migrations/11_triggers_and_functions'  # Added new migration directory
-        ]
-        
-        print('Starting all migrations...')
-        print('=' * 50)
-        
-        success_count = 0
-        
-        for migration_dir in migration_dirs:
-            if self.run_migration(migration_dir):
-                success_count += 1
-                print('Success')
+    def run_all_migrations(self, root_dir: str = 'migrations'):
+        """تشغيل كل المجلدات الموجودة فعلياً داخل مجلد الميجريشن بالترتيب.
+
+        المنطق:
+        - نجمع كل المجلدات الفرعية داخل `migrations/` (مثل 00_cleanup, 11_triggers_and_functions ...)
+        - نرتبها أبجدياً (الأرقام في البداية تضمن الترتيب الزمني)
+        - نتجاهل أي أسماء غير مجلدات
+        - لا نفشل بسبب مجلد غير موجود (كان في القائمة القديمة)
+        """
+        root_path = Path(root_dir)
+        if not root_path.exists():
+            print(f'Root migrations directory not found: {root_dir}')
+            return False
+
+        # اكتشاف المجلدات الفعلية فقط
+        detected_dirs = [p for p in root_path.iterdir() if p.is_dir()]
+        detected_dirs.sort(key=lambda p: p.name)
+
+        if not detected_dirs:
+            print('No migration sub-directories found.')
+            return False
+
+        print('Starting all migrations (auto-detected)...')
+        print('=' * 60)
+        print('Detected order:')
+        for d in detected_dirs:
+            print(f'  - {d.name}')
+        print('=' * 60)
+
+        success_dirs = 0
+        for d in detected_dirs:
+            if self.run_migration(str(d)):
+                success_dirs += 1
+                print(f'[OK] {d.name}')
             else:
-                print('Failed')
+                print(f'[FAIL] {d.name} (stopping)')
                 break
-            print('-' * 30)
-        
-        print('=' * 50)
-        print(f'Final result: {success_count}/{len(migration_dirs)} migrations succeeded')
-        
-        if success_count == len(migration_dirs):
-            print('All migrations completed successfully!')
-        else:
-            print('Some migrations failed!')
-        
-        return success_count == len(migration_dirs)
+            print('-' * 40)
+
+        print('=' * 60)
+        print(f'Final result: {success_dirs}/{len(detected_dirs)} directories succeeded')
+        all_ok = success_dirs == len(detected_dirs)
+        print('All migrations completed successfully!' if all_ok else 'Some migrations failed!')
+        return all_ok
 
 def main():
+    # يُفضل مستقبلاً أخذ الـ URL من متغير بيئة بدل تركه هكذا في الكود.
     DB_URL = 'postgresql://postgres.uafgzwkgtlthfdimraqd:Hh#1522004Nn12@aws-0-eu-west-3.pooler.supabase.com:6543/postgres'
-    
+
     migrator = MigrationManager(DB_URL)
-    
+
     try:
         if not migrator.connect():
             return
-        
+
         migrator.run_all_migrations()
-            
+
     except Exception as e:
         print(f'General error: {e}')
     finally:

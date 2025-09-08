@@ -23,8 +23,17 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Trigger to synchronize transport_costs with trips
-CREATE TRIGGER trg_sync_transport_costs
-AFTER INSERT OR UPDATE ON transport_costs
-FOR EACH ROW
-EXECUTE FUNCTION sync_transport_costs_with_trips();
+-- Trigger to synchronize transport_costs with trips (idempotent)
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname = 'trg_sync_transport_costs'
+          AND tgrelid = 'public.transport_costs'::regclass
+    ) THEN
+        EXECUTE 'DROP TRIGGER trg_sync_transport_costs ON public.transport_costs';
+    END IF;
+    EXECUTE 'CREATE TRIGGER trg_sync_transport_costs AFTER INSERT OR UPDATE ON public.transport_costs FOR EACH ROW EXECUTE FUNCTION sync_transport_costs_with_trips()';
+END $$;
+
+SELECT 'Trigger trg_sync_transport_costs ensured (created or replaced)' AS status;

@@ -29,11 +29,18 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Trigger to update balances before insert
-CREATE TRIGGER trg_update_payment_balances_before_insert
-BEFORE INSERT ON payments
-FOR EACH ROW
-EXECUTE FUNCTION update_payment_balances_before_insert();
+-- Idempotent trigger creation (before insert)
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname='trg_update_payment_balances_before_insert'
+          AND tgrelid='public.payments'::regclass
+    ) THEN
+        EXECUTE 'DROP TRIGGER trg_update_payment_balances_before_insert ON public.payments';
+    END IF;
+    EXECUTE 'CREATE TRIGGER trg_update_payment_balances_before_insert BEFORE INSERT ON public.payments FOR EACH ROW EXECUTE FUNCTION update_payment_balances_before_insert()';
+END $$;
 
 -- Function to update balances after insert
 CREATE OR REPLACE FUNCTION update_payment_balances_after_insert() RETURNS TRIGGER AS $$
@@ -63,8 +70,15 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Trigger to update balances after insert
-CREATE TRIGGER trg_update_payment_balances_after_insert
-AFTER INSERT ON payments
-FOR EACH ROW
-EXECUTE FUNCTION update_payment_balances_after_insert();
+-- Idempotent trigger creation (after insert)
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname='trg_update_payment_balances_after_insert'
+          AND tgrelid='public.payments'::regclass
+    ) THEN
+        EXECUTE 'DROP TRIGGER trg_update_payment_balances_after_insert ON public.payments';
+    END IF;
+    EXECUTE 'CREATE TRIGGER trg_update_payment_balances_after_insert AFTER INSERT ON public.payments FOR EACH ROW EXECUTE FUNCTION update_payment_balances_after_insert()';
+END $$;

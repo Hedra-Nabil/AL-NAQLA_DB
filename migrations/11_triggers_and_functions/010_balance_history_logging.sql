@@ -67,11 +67,14 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_trip_insert_balance_history ON trips;
-CREATE TRIGGER trg_trip_insert_balance_history
-AFTER INSERT ON trips
-FOR EACH ROW
-EXECUTE FUNCTION trip_insert_balance_history();
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_trigger WHERE tgname='trg_trip_insert_balance_history' AND tgrelid='public.trips'::regclass) THEN
+        EXECUTE 'DROP TRIGGER trg_trip_insert_balance_history ON public.trips';
+    END IF;
+    EXECUTE 'CREATE TRIGGER trg_trip_insert_balance_history AFTER INSERT ON public.trips FOR EACH ROW EXECUTE FUNCTION trip_insert_balance_history()';
+END $$;
 
 -- Payments balance history
 CREATE OR REPLACE FUNCTION payment_insert_balance_history() RETURNS TRIGGER AS $$
@@ -96,10 +99,14 @@ DECLARE v_delta NUMERIC; v_desc TEXT; BEGIN
         END IF; END IF;
     RETURN NEW; END; $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_payment_insert_balance_history ON payments;
-CREATE TRIGGER trg_payment_insert_balance_history
-AFTER INSERT ON payments
-FOR EACH ROW EXECUTE FUNCTION payment_insert_balance_history();
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_trigger WHERE tgname='trg_payment_insert_balance_history' AND tgrelid='public.payments'::regclass) THEN
+        EXECUTE 'DROP TRIGGER trg_payment_insert_balance_history ON public.payments';
+    END IF;
+    EXECUTE 'CREATE TRIGGER trg_payment_insert_balance_history AFTER INSERT ON public.payments FOR EACH ROW EXECUTE FUNCTION payment_insert_balance_history()';
+END $$;
 
 -- Vehicle maintenance history (already vehicle_balance_history exists, here generic balance_history)
 CREATE OR REPLACE FUNCTION maintenance_insert_balance_history() RETURNS TRIGGER AS $$
@@ -112,7 +119,11 @@ DECLARE v_delta NUMERIC; v_desc TEXT; BEGIN
         END IF; END IF;
     RETURN NEW; END; $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_maintenance_insert_balance_history ON vehicle_maintenances;
-CREATE TRIGGER trg_maintenance_insert_balance_history
-AFTER INSERT ON vehicle_maintenances
-FOR EACH ROW EXECUTE FUNCTION maintenance_insert_balance_history();
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_trigger WHERE tgname='trg_maintenance_insert_balance_history' AND tgrelid='public.vehicle_maintenances'::regclass) THEN
+        EXECUTE 'DROP TRIGGER trg_maintenance_insert_balance_history ON public.vehicle_maintenances';
+    END IF;
+    EXECUTE 'CREATE TRIGGER trg_maintenance_insert_balance_history AFTER INSERT ON public.vehicle_maintenances FOR EACH ROW EXECUTE FUNCTION maintenance_insert_balance_history()';
+END $$;
